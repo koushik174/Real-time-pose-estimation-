@@ -1,0 +1,55 @@
+<?xml version="1.0"?>
+<?xml-model href="http://download.ros.org/schema/package_format3.xsd" schematypens="http://www.w3.org/2001/XMLSchema"?>
+<package format="3">
+  <name>visionforge_perception</name>
+  <version>1.0.0</version>
+  <description>
+    VisionForge: Industrial-Grade 6D Pose Estimation and Grasp Planning System
+    High-performance computer vision pipeline for real-time object detection,
+    6D pose estimation, and robotic grasp planning with CUDA acceleration.
+  </description>
+
+  <maintainer email="dev@visionforge.ai">VisionForge Team</maintainer>
+  <license>MIT</license>
+
+  <url type="website">https://github.com/yourusername/VisionForge</url>
+  <url type="bugtracker">https://github.com/yourusername/VisionForge/issues</url>
+  <url type="repository">https://github.com/yourusername/VisionForge</url>
+
+  <buildtool_depend>ament_cmake</buildtool_depend>
+
+  <!-- Core ROS2 dependencies -->
+  <depend>rclcpp</depend>
+  <depend>rclcpp_action</depend>
+  <depend>rclcpp_components</depend>
+  <depend>rclcpp_lifecycle</depend>
+
+  <!-- Message dependencies -->
+  <depend>std_msgs</depend>
+  <depend>sensor_msgs</depend>
+  <depend>geometry_msgs</depend>
+  <depend>visualization_msgs</depend>
+  <depend>tf2</depend>
+  <depend>tf2_ros</depend>
+  <depend>tf2_geometry_msgs</depend>
+  <depend>cv_bridge</depend>
+
+  <!-- Build dependencies -->
+  <build_depend>eigen</build_depend>
+  <build_depend>rosidl_default_generators</build_depend>
+
+  <!-- Execution dependencies -->
+  <exec_depend>rosidl_default_runtime</exec_depend>
+
+  <!-- Testing dependencies -->
+  <test_depend>ament_lint_auto</test_depend>
+  <test_depend>ament_lint_common</test_depend>
+  <test_depend>ament_cmake_gtest</test_depend>
+  <test_depend>ament_cmake_pytest</test_depend>
+
+  <member_of_group>rosidl_interface_packages</member_of_group>
+
+  <export>
+    <build_type>ament_cmake</build_type>
+  </export>
+</package>

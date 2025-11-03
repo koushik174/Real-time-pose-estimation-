@@ -1,0 +1,18 @@
+# Grasp Planning Service
+# Computes optimal grasp poses for a detected object
+
+# Request
+Pose6D object_pose
+sensor_msgs/PointCloud2 scene_cloud
+string gripper_type              # "parallel_jaw", "suction", "multi_finger"
+float32 gripper_max_width        # Maximum gripper opening (meters)
+uint32 num_grasps                # Number of grasp candidates to return
+
+---
+
+# Response
+bool success
+string message
+
+# Grasp results (sorted by quality)
+GraspPoseArray grasps

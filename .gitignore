@@ -1,0 +1,101 @@
+# VisionForge .gitignore
+
+# Build directories
+build/
+install/
+log/
+visionforge_perception/build/
+visionforge_perception/install/
+visionforge_perception/log/
+
+# Compiled files
+*.o
+*.so
+*.a
+*.dylib
+*.exe
+*.out
+*.app
+
+# CUDA compiled files
+*.ptx
+*.cubin
+*.fatbin
+
+# Python
+__pycache__/
+*.py[cod]
+*$py.class
+*.egg-info/
+dist/
+.eggs/
+
+# IDEs
+.vscode/
+.idea/
+*.swp
+*.swo
+*~
+.DS_Store
+
+# ROS
+*.bag
+*.db3
+
+# Models and data
+ml_models/tensorrt/*.engine
+ml_models/onnx/*.onnx
+data/
+*.weights
+*.pth
+*.pt
+
+# Logs and temporary files
+*.log
+*.tmp
+*.temp
+logs/
+
+# Documentation
+docs/html/
+docs/latex/
+doxygen_warnings.txt
+
+# CMake
+CMakeFiles/
+CMakeCache.txt
+cmake_install.cmake
+Makefile
+*.cmake
+!CMakeLists.txt
+
+# Coverage
+*.gcov
+*.gcda
+*.gcno
+coverage/
+
+# Profiling
+*.prof
+*.gprof
+perf.data
+perf.data.old
+
+# Docker
+.dockerignore
+
+# System
+.cache/
+.config/
+
+# Calibration data
+calibration_tools/data/*.yaml
+calibration_tools/data/*.json
+
+# Test results
+test_results/
+Testing/
+
+# Backup files
+*.bak
+*.backup

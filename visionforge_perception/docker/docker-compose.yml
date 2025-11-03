@@ -1,0 +1,66 @@
+version: '3.8'
+
+services:
+  visionforge:
+    build:
+      context: ..
+      dockerfile: docker/Dockerfile.cuda
+      target: runtime
+      args:
+        - OPENCV_VERSION=4.8.0
+        - TENSORRT_VERSION=8.6.1
+    image: visionforge:latest
+    container_name: visionforge_perception
+    runtime: nvidia
+    environment:
+      - NVIDIA_VISIBLE_DEVICES=all
+      - NVIDIA_DRIVER_CAPABILITIES=all
+      - DISPLAY=${DISPLAY}
+      - QT_X11_NO_MITSHM=1
+      - ROS_DOMAIN_ID=0
+    volumes:
+      - /tmp/.X11-unix:/tmp/.X11-unix:rw
+      - ../:/workspace/visionforge_perception:rw
+      - ~/.Xauthority:/root/.Xauthority:rw
+      - visionforge_data:/data
+    network_mode: host
+    privileged: true
+    stdin_open: true
+    tty: true
+    devices:
+      - /dev/video0:/dev/video0  # Webcam
+      # Uncomment for RealSense
+      # - /dev/bus/usb:/dev/bus/usb
+    command: bash
+
+  visionforge_dev:
+    build:
+      context: ..
+      dockerfile: docker/Dockerfile.cuda
+      target: development
+    image: visionforge:dev
+    container_name: visionforge_dev
+    runtime: nvidia
+    environment:
+      - NVIDIA_VISIBLE_DEVICES=all
+      - NVIDIA_DRIVER_CAPABILITIES=all
+      - DISPLAY=${DISPLAY}
+      - QT_X11_NO_MITSHM=1
+      - ROS_DOMAIN_ID=0
+    volumes:
+      - /tmp/.X11-unix:/tmp/.X11-unix:rw
+      - ../:/workspace/visionforge_perception:rw
+      - ~/.Xauthority:/root/.Xauthority:rw
+      - visionforge_data:/data
+      - visionforge_models:/models
+    network_mode: host
+    privileged: true
+    stdin_open: true
+    tty: true
+    devices:
+      - /dev/video0:/dev/video0
+    command: bash
+
+volumes:
+  visionforge_data:
+  visionforge_models:

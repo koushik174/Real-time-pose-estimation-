@@ -1,0 +1,17 @@
+# 6D Pose Estimation Service
+# Estimates 6D pose from RGB-D data and 2D detection
+
+# Request
+sensor_msgs/Image rgb_image
+sensor_msgs/Image depth_image
+Detection2D detection
+string object_model_name  # Name of the object CAD model
+
+---
+
+# Response
+bool success
+string message
+
+# Pose estimation result
+Pose6D pose

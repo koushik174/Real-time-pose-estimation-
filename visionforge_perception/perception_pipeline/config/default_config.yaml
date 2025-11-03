@@ -1,0 +1,183 @@
+# VisionForge Default Configuration
+
+# Detection parameters
+detection:
+  model_path: "ml_models/tensorrt/yolov8n.engine"
+  model_type: "yolov8"
+  input_width: 640
+  input_height: 640
+  confidence_threshold: 0.25
+  iou_threshold: 0.45
+  max_detections: 100
+  use_fp16: true
+  use_cuda_nms: true
+  batch_size: 1
+
+  # Class names (COCO)
+  class_names:
+    - person
+    - bicycle
+    - car
+    - motorcycle
+    - airplane
+    - bus
+    - train
+    - truck
+    - boat
+    - traffic light
+    - fire hydrant
+    - stop sign
+    - parking meter
+    - bench
+    - bird
+    - cat
+    - dog
+    - horse
+    - sheep
+    - cow
+    - elephant
+    - bear
+    - zebra
+    - giraffe
+    - backpack
+    - umbrella
+    - handbag
+    - tie
+    - suitcase
+    - frisbee
+    - skis
+    - snowboard
+    - sports ball
+    - kite
+    - baseball bat
+    - baseball glove
+    - skateboard
+    - surfboard
+    - tennis racket
+    - bottle
+    - wine glass
+    - cup
+    - fork
+    - knife
+    - spoon
+    - bowl
+    - banana
+    - apple
+    - sandwich
+    - orange
+    - broccoli
+    - carrot
+    - hot dog
+    - pizza
+    - donut
+    - cake
+    - chair
+    - couch
+    - potted plant
+    - bed
+    - dining table
+    - toilet
+    - tv
+    - laptop
+    - mouse
+    - remote
+    - keyboard
+    - cell phone
+    - microwave
+    - oven
+    - toaster
+    - sink
+    - refrigerator
+    - book
+    - clock
+    - vase
+    - scissors
+    - teddy bear
+    - hair drier
+    - toothbrush
+
+# 6D Pose estimation
+pose_estimation:
+  model_type: "pvn3d"  # or "densefusion"
+  use_cuda: true
+  num_iterations: 5
+  refine_pose: true
+  min_points_threshold: 100
+
+# Point cloud processing
+pointcloud:
+  use_cuda: true
+  voxel_size: 0.01  # meters
+  depth_scale: 0.001
+  min_depth: 0.3  # meters
+  max_depth: 3.0  # meters
+  enable_bilateral_filter: true
+  bilateral_sigma_space: 3.0
+  bilateral_sigma_depth: 0.03
+  enable_outlier_removal: true
+  outlier_k_neighbors: 50
+  outlier_std_multiplier: 1.0
+
+# Object tracking
+tracking:
+  enabled: true
+  algorithm: "kalman"  # or "sort", "deep_sort"
+  max_age: 30  # frames
+  min_hits: 3
+  iou_threshold: 0.3
+  process_noise: 0.01
+  measurement_noise: 0.1
+  enable_prediction: true
+
+# Grasp planning
+grasp_planning:
+  enabled: true
+  gripper_type: "parallel_jaw"  # or "suction", "multi_finger"
+  gripper_max_width: 0.08  # meters
+  gripper_min_width: 0.01  # meters
+  num_grasp_candidates: 10
+  grasp_quality_threshold: 0.5
+  approach_distance: 0.15  # meters
+  retreat_distance: 0.10  # meters
+
+# Camera intrinsics (default for RealSense D435)
+camera:
+  fx: 615.0
+  fy: 615.0
+  cx: 320.0
+  cy: 240.0
+  width: 640
+  height: 480
+  distortion: [0.0, 0.0, 0.0, 0.0, 0.0]
+
+# Performance
+performance:
+  enable_profiling: true
+  publish_metrics_rate: 1.0  # Hz
+  enable_gpu_metrics: true
+  log_performance: true
+
+# Visualization
+visualization:
+  enabled: true
+  draw_detections: true
+  draw_poses: true
+  draw_grasps: true
+  draw_tracking_ids: true
+  draw_point_cloud: true
+  point_cloud_downsample: 0.01
+  bbox_thickness: 2
+  text_scale: 0.5
+
+# ROS2 topics
+topics:
+  rgb_image: "/visionforge/rgb/image"
+  depth_image: "/visionforge/depth/image"
+  camera_info: "/visionforge/rgb/camera_info"
+  detections: "/visionforge/detections"
+  poses: "/visionforge/poses"
+  grasps: "/visionforge/grasps"
+  tracked_objects: "/visionforge/tracked_objects"
+  point_cloud: "/visionforge/point_cloud"
+  performance: "/visionforge/performance"
+  visualization: "/visionforge/visualization"

@@ -1,0 +1,31 @@
+# Camera Calibration Action
+# Performs intrinsic and/or extrinsic camera calibration
+
+# Goal
+string calibration_type          # "intrinsic", "extrinsic", "hand_eye"
+string pattern_type              # "checkerboard", "charuco", "aprilgrid"
+uint32 pattern_cols
+uint32 pattern_rows
+float32 pattern_square_size_m
+uint32 num_images_required       # Number of calibration images to collect
+bool auto_capture                # Automatically capture images
+float32 capture_interval_s       # Time between auto-captures
+
+---
+
+# Result
+bool success
+string message
+float64 reprojection_error
+geometry_msgs/Pose camera_pose   # For extrinsic/hand-eye calibration
+float64[9] intrinsic_matrix      # For intrinsic calibration
+float64[5] distortion_coeffs
+
+---
+
+# Feedback
+string current_phase             # "initializing", "capturing", "processing", "optimizing"
+uint32 images_captured
+uint32 images_accepted
+float32 current_reprojection_error
+bool pattern_detected

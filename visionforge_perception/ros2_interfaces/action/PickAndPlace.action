@@ -1,0 +1,29 @@
+# Pick and Place Action
+# Complete pick-and-place task with object detection, pose estimation, and grasp planning
+
+# Goal
+int32 target_object_id           # Track ID of target object (-1 = auto-detect)
+string target_object_class       # Class name of target object
+geometry_msgs/Pose place_pose    # Where to place the object
+string gripper_type              # "parallel_jaw", "suction", "multi_finger"
+float32 approach_distance        # Pre-grasp approach distance (meters)
+float32 retreat_distance         # Post-grasp retreat distance (meters)
+bool enable_tracking             # Enable object tracking during execution
+
+---
+
+# Result
+bool success
+string message
+geometry_msgs/Pose final_object_pose
+float32 total_execution_time_s
+uint32 grasp_attempts
+
+---
+
+# Feedback
+string current_phase             # "detecting", "estimating_pose", "planning_grasp", "approaching", "grasping", "lifting", "moving", "placing"
+float32 progress_percent         # 0.0 - 100.0
+Pose6D detected_object_pose
+GraspPose selected_grasp
+geometry_msgs/Pose current_robot_pose

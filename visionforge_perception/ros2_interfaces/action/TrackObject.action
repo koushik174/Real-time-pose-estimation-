@@ -1,0 +1,27 @@
+# Object Tracking Action
+# Continuously track an object and publish its state
+
+# Goal
+int32 target_object_id           # Track ID to follow (-1 = track first detection)
+string target_object_class       # Class name to track
+float32 tracking_duration_s      # How long to track (0 = indefinite)
+float32 publish_rate_hz          # Tracking update rate
+bool enable_prediction           # Use Kalman filter prediction
+
+---
+
+# Result
+bool success
+string message
+uint32 total_frames_tracked
+float32 average_confidence
+geometry_msgs/Pose[] trajectory  # Object trajectory over time
+
+---
+
+# Feedback
+ObjectState current_state
+float32 tracking_confidence
+uint32 frames_tracked
+uint32 frames_lost
+bool object_visible

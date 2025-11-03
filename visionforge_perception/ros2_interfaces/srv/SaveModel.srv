@@ -1,0 +1,15 @@
+# Save TensorRT Model Service
+# Saves current TensorRT engine to disk
+
+# Request
+string model_name       # Name/identifier for the model
+string model_type       # "detection", "pose_estimation"
+string save_path        # Full path where to save the model
+
+---
+
+# Response
+bool success
+string message
+string saved_path       # Actual path where model was saved
+uint64 model_size_bytes

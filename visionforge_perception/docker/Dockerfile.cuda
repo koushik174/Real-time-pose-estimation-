@@ -1,0 +1,220 @@
+# VisionForge Multi-Stage Docker Build with CUDA Support
+# Stage 1: Base image with CUDA and cuDNN
+
+FROM nvidia/cuda:11.8.0-cudnn8-devel-ubuntu22.04 AS base
+
+ENV DEBIAN_FRONTEND=noninteractive
+ENV CUDA_HOME=/usr/local/cuda
+ENV LD_LIBRARY_PATH=$LD_LIBRARY_PATH:/usr/local/cuda/lib64:/usr/local/lib
+
+# Install basic dependencies
+RUN apt-get update && apt-get install -y \
+    software-properties-common \
+    wget \
+    curl \
+    git \
+    build-essential \
+    cmake \
+    ninja-build \
+    python3-pip \
+    && rm -rf /var/lib/apt/lists/*
+
+# Stage 2: TensorRT installation
+FROM base AS tensorrt-base
+
+ARG TENSORRT_VERSION=8.6.1
+
+# Download and install TensorRT
+RUN wget https://developer.nvidia.com/downloads/compute/machine-learning/tensorrt/secure/8.6.1/tars/TensorRT-${TENSORRT_VERSION}.Linux.x86_64-gnu.cuda-11.8.tar.gz \
+    && tar -xzf TensorRT-${TENSORRT_VERSION}.Linux.x86_64-gnu.cuda-11.8.tar.gz -C /usr/local \
+    && rm TensorRT-${TENSORRT_VERSION}.Linux.x86_64-gnu.cuda-11.8.tar.gz \
+    && ln -s /usr/local/TensorRT-${TENSORRT_VERSION} /usr/local/tensorrt
+
+ENV LD_LIBRARY_PATH=$LD_LIBRARY_PATH:/usr/local/tensorrt/lib
+
+# Stage 3: ROS2 Humble installation
+FROM tensorrt-base AS ros2-base
+
+# Add ROS2 repository
+RUN add-apt-repository universe \
+    && curl -sSL https://raw.githubusercontent.com/ros/rosdistro/master/ros.key -o /usr/share/keyrings/ros-archive-keyring.gpg \
+    && echo "deb [arch=$(dpkg --print-architecture) signed-by=/usr/share/keyrings/ros-archive-keyring.gpg] http://packages.ros.org/ros2/ubuntu $(. /etc/os-release && echo $UBUNTU_CODENAME) main" | tee /etc/apt/sources.list.d/ros2.list > /dev/null
+
+# Install ROS2 Humble
+RUN apt-get update && apt-get install -y \
+    ros-humble-desktop \
+    ros-humble-cv-bridge \
+    ros-humble-vision-msgs \
+    ros-humble-image-transport \
+    ros-humble-camera-info-manager \
+    python3-colcon-common-extensions \
+    python3-rosdep \
+    && rm -rf /var/lib/apt/lists/*
+
+# Initialize rosdep
+RUN rosdep init || true \
+    && rosdep update
+
+# Source ROS2
+RUN echo "source /opt/ros/humble/setup.bash" >> ~/.bashrc
+
+# Stage 4: OpenCV with CUDA support
+FROM ros2-base AS opencv-cuda
+
+ARG OPENCV_VERSION=4.8.0
+
+WORKDIR /tmp
+
+# Install OpenCV dependencies
+RUN apt-get update && apt-get install -y \
+    libgtk-3-dev \
+    libavcodec-dev \
+    libavformat-dev \
+    libswscale-dev \
+    libv4l-dev \
+    libxvidcore-dev \
+    libx264-dev \
+    libjpeg-dev \
+    libpng-dev \
+    libtiff-dev \
+    gfortran \
+    openexr \
+    libatlas-base-dev \
+    libtbb2 \
+    libtbb-dev \
+    libdc1394-dev \
+    libopenexr-dev \
+    libgstreamer-plugins-base1.0-dev \
+    libgstreamer1.0-dev \
+    && rm -rf /var/lib/apt/lists/*
+
+# Download and build OpenCV with CUDA
+RUN wget -O opencv.zip https://github.com/opencv/opencv/archive/${OPENCV_VERSION}.zip \
+    && wget -O opencv_contrib.zip https://github.com/opencv/opencv_contrib/archive/${OPENCV_VERSION}.zip \
+    && unzip opencv.zip \
+    && unzip opencv_contrib.zip \
+    && mkdir -p opencv-${OPENCV_VERSION}/build \
+    && cd opencv-${OPENCV_VERSION}/build \
+    && cmake -GNinja \
+        -DCMAKE_BUILD_TYPE=Release \
+        -DCMAKE_INSTALL_PREFIX=/usr/local \
+        -DOPENCV_EXTRA_MODULES_PATH=../../opencv_contrib-${OPENCV_VERSION}/modules \
+        -DWITH_CUDA=ON \
+        -DWITH_CUDNN=ON \
+        -DOPENCV_DNN_CUDA=ON \
+        -DENABLE_FAST_MATH=ON \
+        -DCUDA_FAST_MATH=ON \
+        -DCUDA_ARCH_BIN="7.5,8.0,8.6,8.9" \
+        -DWITH_CUBLAS=ON \
+        -DWITH_TBB=ON \
+        -DWITH_V4L=ON \
+        -DWITH_OPENGL=ON \
+        -DBUILD_opencv_python3=ON \
+        .. \
+    && ninja -j$(nproc) \
+    && ninja install \
+    && ldconfig \
+    && cd / \
+    && rm -rf /tmp/*
+
+# Stage 5: Additional dependencies (PCL, Eigen, etc.)
+FROM opencv-cuda AS dependencies
+
+# Install PCL, Eigen, and other libraries
+RUN apt-get update && apt-get install -y \
+    libpcl-dev \
+    libeigen3-dev \
+    libboost-all-dev \
+    libyaml-cpp-dev \
+    libgoogle-glog-dev \
+    libgflags-dev \
+    libceres-dev \
+    libnlopt-dev \
+    && rm -rf /var/lib/apt/lists/*
+
+# Install Intel RealSense SDK (optional)
+RUN apt-get update && apt-get install -y \
+    software-properties-common \
+    && apt-key adv --keyserver keyserver.ubuntu.com --recv-key F6E65AC044F831AC80A06380C8B3A55A6F3EFCDE \
+    && add-apt-repository "deb https://librealsense.intel.com/Debian/apt-repo $(lsb_release -cs) main" \
+    && apt-get update \
+    && apt-get install -y \
+    librealsense2-dev \
+    librealsense2-dkms \
+    && rm -rf /var/lib/apt/lists/*
+
+# Stage 6: Build VisionForge
+FROM dependencies AS builder
+
+WORKDIR /workspace
+
+# Copy source code
+COPY . /workspace/visionforge_perception
+
+# Build with colcon
+WORKDIR /workspace
+RUN . /opt/ros/humble/setup.sh \
+    && colcon build \
+        --packages-select visionforge_perception \
+        --cmake-args \
+        -DCMAKE_BUILD_TYPE=Release \
+        -DCUDA_TOOLKIT_ROOT_DIR=/usr/local/cuda \
+        -DTensorRT_ROOT=/usr/local/tensorrt \
+        --parallel-workers $(nproc)
+
+# Stage 7: Runtime image
+FROM dependencies AS runtime
+
+# Copy built artifacts
+COPY --from=builder /workspace/install /opt/visionforge
+
+# Set up environment
+RUN echo "source /opt/ros/humble/setup.bash" >> ~/.bashrc \
+    && echo "source /opt/visionforge/setup.bash" >> ~/.bashrc
+
+# Create workspace directory
+WORKDIR /workspace
+
+# Expose default ROS2 DDS ports
+EXPOSE 7400-7500/udp
+
+# Set entrypoint
+COPY docker/entrypoint.sh /entrypoint.sh
+RUN chmod +x /entrypoint.sh
+
+ENTRYPOINT ["/entrypoint.sh"]
+CMD ["bash"]
+
+# Stage 8: Development image
+FROM builder AS development
+
+# Install development tools
+RUN apt-get update && apt-get install -y \
+    vim \
+    nano \
+    gdb \
+    valgrind \
+    clang-format \
+    clang-tidy \
+    doxygen \
+    graphviz \
+    htop \
+    tmux \
+    && rm -rf /var/lib/apt/lists/*
+
+# Install Python development tools
+RUN pip3 install \
+    onnx \
+    onnxruntime-gpu \
+    ultralytics \
+    numpy \
+    matplotlib \
+    pytest \
+    black \
+    flake8 \
+    mypy
+
+WORKDIR /workspace
+
+ENTRYPOINT ["/entrypoint.sh"]
+CMD ["bash"]

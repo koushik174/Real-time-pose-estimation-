@@ -1,0 +1,169 @@
+name: Build and Test VisionForge
+
+on:
+  push:
+    branches: [ main, develop, 'claude/**' ]
+  pull_request:
+    branches: [ main, develop ]
+
+env:
+  ROS_DISTRO: humble
+  CUDA_VERSION: 11.8.0
+
+jobs:
+  lint:
+    name: Code Quality Check
+    runs-on: ubuntu-22.04
+    steps:
+      - uses: actions/checkout@v3
+
+      - name: Set up Python
+        uses: actions/setup-python@v4
+        with:
+          python-version: '3.10'
+
+      - name: Install linting tools
+        run: |
+          pip install black flake8 mypy
+          sudo apt-get update
+          sudo apt-get install -y clang-format clang-tidy cppcheck
+
+      - name: Run Python linters
+        run: |
+          find . -name "*.py" -exec black --check {} +
+          find . -name "*.py" -exec flake8 {} +
+
+      - name: Run C++ linters
+        run: |
+          find . -name "*.cpp" -o -name "*.hpp" | xargs clang-format --dry-run -Werror
+          # find . -name "*.cpp" | xargs cppcheck --enable=all --suppress=missingIncludeSystem
+
+  build_cpu:
+    name: Build (CPU Only)
+    runs-on: ubuntu-22.04
+    needs: lint
+    steps:
+      - uses: actions/checkout@v3
+
+      - name: Set up ROS2 Humble
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y software-properties-common
+          sudo add-apt-repository universe
+          sudo curl -sSL https://raw.githubusercontent.com/ros/rosdistro/master/ros.key -o /usr/share/keyrings/ros-archive-keyring.gpg
+          echo "deb [arch=$(dpkg --print-architecture) signed-by=/usr/share/keyrings/ros-archive-keyring.gpg] http://packages.ros.org/ros2/ubuntu $(. /etc/os-release && echo $UBUNTU_CODENAME) main" | sudo tee /etc/apt/sources.list.d/ros2.list > /dev/null
+          sudo apt-get update
+          sudo apt-get install -y ros-humble-desktop
+
+      - name: Install dependencies
+        run: |
+          sudo apt-get install -y \
+            libopencv-dev \
+            libpcl-dev \
+            libeigen3-dev \
+            libboost-all-dev \
+            libyaml-cpp-dev \
+            python3-colcon-common-extensions
+
+      - name: Build workspace
+        run: |
+          source /opt/ros/humble/setup.bash
+          cd visionforge_perception
+          colcon build --cmake-args -DCMAKE_BUILD_TYPE=Release
+
+      - name: Run tests
+        run: |
+          source /opt/ros/humble/setup.bash
+          cd visionforge_perception
+          colcon test
+          colcon test-result --verbose
+
+  build_docker:
+    name: Build Docker Image
+    runs-on: ubuntu-22.04
+    needs: lint
+    steps:
+      - uses: actions/checkout@v3
+
+      - name: Set up Docker Buildx
+        uses: docker/setup-buildx-action@v2
+
+      - name: Build Docker image
+        run: |
+          cd visionforge_perception
+          docker build -t visionforge:test -f docker/Dockerfile.cuda --target runtime .
+
+      - name: Test Docker image
+        run: |
+          docker run --rm visionforge:test ros2 pkg list | grep visionforge_perception
+
+  # Uncomment when you have GPU runners
+  # build_gpu:
+  #   name: Build (CUDA + TensorRT)
+  #   runs-on: [self-hosted, gpu]
+  #   needs: lint
+  #   steps:
+  #     - uses: actions/checkout@v3
+  #
+  #     - name: Build with CUDA support
+  #       run: |
+  #         cd visionforge_perception/docker
+  #         docker-compose build visionforge
+  #
+  #     - name: Run GPU tests
+  #       run: |
+  #         docker-compose run --rm visionforge bash -c "source install/setup.bash && colcon test"
+
+  performance_test:
+    name: Performance Benchmarks
+    runs-on: ubuntu-22.04
+    needs: build_cpu
+    if: github.event_name == 'pull_request'
+    steps:
+      - uses: actions/checkout@v3
+
+      - name: Set up ROS2
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y software-properties-common curl
+          sudo curl -sSL https://raw.githubusercontent.com/ros/rosdistro/master/ros.key -o /usr/share/keyrings/ros-archive-keyring.gpg
+          echo "deb [arch=$(dpkg --print-architecture) signed-by=/usr/share/keyrings/ros-archive-keyring.gpg] http://packages.ros.org/ros2/ubuntu $(. /etc/os-release && echo $UBUNTU_CODENAME) main" | sudo tee /etc/apt/sources.list.d/ros2.list > /dev/null
+          sudo apt-get update
+          sudo apt-get install -y ros-humble-desktop
+
+      - name: Install dependencies
+        run: |
+          sudo apt-get install -y libopencv-dev libpcl-dev libeigen3-dev
+
+      - name: Build and run benchmarks
+        run: |
+          source /opt/ros/humble/setup.bash
+          cd visionforge_perception
+          colcon build --packages-select visionforge_perception
+          source install/setup.bash
+          # Run benchmarks (add actual benchmark commands)
+          # ./install/visionforge_perception/lib/visionforge_perception/benchmark_node
+
+  documentation:
+    name: Generate Documentation
+    runs-on: ubuntu-22.04
+    needs: build_cpu
+    if: github.ref == 'refs/heads/main'
+    steps:
+      - uses: actions/checkout@v3
+
+      - name: Install Doxygen
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y doxygen graphviz
+
+      - name: Generate documentation
+        run: |
+          cd visionforge_perception/docs
+          doxygen Doxyfile
+
+      - name: Deploy to GitHub Pages
+        uses: peaceiris/actions-gh-pages@v3
+        with:
+          github_token: ${{ secrets.GITHUB_TOKEN }}
+          publish_dir: ./visionforge_perception/docs/html

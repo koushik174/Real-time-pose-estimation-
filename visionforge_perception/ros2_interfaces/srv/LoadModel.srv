@@ -1,0 +1,16 @@
+# Load TensorRT Model Service
+# Loads TensorRT engine from disk
+
+# Request
+string model_path       # Full path to the model file
+string model_type       # "detection", "pose_estimation"
+bool use_fp16          # Use FP16 precision if available
+int32 max_batch_size   # Maximum batch size
+
+---
+
+# Response
+bool success
+string message
+string loaded_model_path
+float32 load_time_seconds

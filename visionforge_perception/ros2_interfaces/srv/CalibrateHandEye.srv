@@ -1,0 +1,23 @@
+# Hand-Eye Calibration Service
+# Performs hand-eye calibration using multiple robot-camera pose pairs
+
+# Request
+geometry_msgs/Pose[] robot_poses      # Robot end-effector poses
+geometry_msgs/Pose[] camera_poses     # Corresponding camera poses
+string calibration_method             # "tsai", "park", "horaud", "andreff"
+bool eye_in_hand                      # true: eye-in-hand, false: eye-to-hand
+
+---
+
+# Response
+bool success
+string message
+
+# Computed transformation
+geometry_msgs/Pose camera_to_robot_transform
+
+# Calibration quality metrics
+float64 reprojection_error
+float64 rotation_error_deg
+float64 translation_error_m
+float64[36] covariance  # 6x6 covariance matrix

@@ -1,0 +1,48 @@
+# Doxyfile for VisionForge
+
+PROJECT_NAME           = "VisionForge"
+PROJECT_NUMBER         = "1.0.0"
+PROJECT_BRIEF          = "Industrial-Grade 6D Pose Estimation and Grasp Planning System"
+PROJECT_LOGO           =
+
+OUTPUT_DIRECTORY       = .
+CREATE_SUBDIRS         = YES
+
+INPUT                  = ../perception_pipeline/include \
+                         ../cuda_accelerators/include \
+                         ../calibration_tools/include \
+                         ../visualization/include
+
+RECURSIVE              = YES
+FILE_PATTERNS          = *.hpp *.h *.cu *.cuh *.md
+EXCLUDE_PATTERNS       = */build/* */install/* */log/*
+
+EXTRACT_ALL            = YES
+EXTRACT_PRIVATE        = NO
+EXTRACT_STATIC         = YES
+
+GENERATE_HTML          = YES
+HTML_OUTPUT            = html
+HTML_FILE_EXTENSION    = .html
+HTML_COLORSTYLE_HUE    = 220
+HTML_COLORSTYLE_SAT    = 100
+HTML_COLORSTYLE_GAMMA  = 80
+
+GENERATE_LATEX         = NO
+GENERATE_XML           = YES
+
+HAVE_DOT               = YES
+DOT_NUM_THREADS        = 4
+DOT_IMAGE_FORMAT       = svg
+INTERACTIVE_SVG        = YES
+
+CLASS_DIAGRAMS         = YES
+COLLABORATION_GRAPH    = YES
+INCLUDE_GRAPH          = YES
+INCLUDED_BY_GRAPH      = YES
+CALL_GRAPH             = YES
+CALLER_GRAPH           = YES
+GRAPHICAL_HIERARCHY    = YES
+DIRECTORY_GRAPH        = YES
+
+USE_MDFILE_AS_MAINPAGE = ../README.md

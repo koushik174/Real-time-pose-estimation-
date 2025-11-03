@@ -1,0 +1,16 @@
+# Object Detection Service
+# Performs 2D object detection on a single image
+
+# Request
+sensor_msgs/Image image
+float32 confidence_threshold  # Minimum confidence threshold (0.0 - 1.0)
+string[] target_classes       # Empty = detect all classes
+
+---
+
+# Response
+bool success
+string message
+
+# Detection results
+Detection2DArray detections
